@@ -23,9 +23,9 @@ Gere ou baixe `ImpressoMetadataReader.zip` a partir de uma release aprovada. Nas
 
 ## CWNG (Podman)
 
-O CWNG possui filtros próprios. Além do plugin, o fluxo automático de ingestão necessita do patch enquanto não existir suporte nativo adequado.
+A partir do CWNG **v4.1.92**, há suporte nativo à ingestão de formatos personalizados sem conversão, conforme a [issue #3246](https://github.com/new-usemame/Calibre-Web-NextGen/issues/3246). Desde a v0.3.0, este projeto distribui somente o plugin do Calibre; não há patch para o CWNG. Versões anteriores do CWNG sem a configuração nativa não são contempladas pelo fluxo automático da v0.3.0.
 
-**Atenção:** o patch altera somente scripts da camada gravável do contêiner; não modifica a imagem original, volumes ou SQLite. Faça backup da biblioteca e da configuração antes de testar. A versão 0.2.0 ainda precisa de validação integrada para as quatro extensões.
+Use uma biblioteca de teste e faça backup da configuração e da biblioteca antes de migrar.
 
 1. Ative `-e CWA_CALIBRE_USER_PLUGINS=true` ao criar o contêiner. Preserve volumes, rede, demais variáveis e mapeamento de usuários. Não recrie um serviço em produção sem revisar sua configuração.
 2. Instale a release do plugin com o usuário que realmente escreve em `/config`. Exemplo para Podman rootless com `--userns=keep-id` e nome do contêiner `cwng`:
@@ -61,51 +61,40 @@ podman exec -e HOME=/config \
   cwng /opt/calibre/calibre-customize -l | grep -i impresso
 ```
 
-3. Verifique e aplique o patch independente:
-
-```bash
-chmod +x cwng-patch.sh
-./cwng-patch.sh check --container cwng
-./cwng-patch.sh apply --container cwng --restart
-```
-
-4. **Opcional — upload pela interface web:** em Administração → Editar configuração básica → Configuração de funcionalidades, localize **Formatos de arquivo de upload permitidos** e acrescente à lista existente, sem remover os formatos anteriores:
+3. Nas configurações do NextGen, localize **NextGen Auto-Ingest – Extra File Extensions** e acrescente as seguintes extensões à lista existente, separadas por vírgulas:
 
 ```text
-,impresso,physical,print,printed
+impresso, physical, print, printed
 ```
 
-Salve a configuração e teste com **Enviar livros**. Não desative a verificação de tipo/conteúdo. O upload pela interface usa o mesmo ingest; a configuração não substitui o patch nem o plugin.
+Salve. O CWNG admite essas extensões na pasta ingest e as importa no formato original, sem conversão. O plugin continua necessário para ler os metadados internos e a capa.
 
-5. Coloque um pacote de teste (veja [livros de exemplo](example-books/)) na pasta ingest ou envie pela interface e inspecione os logs e a ficha.
+4. **Opcional — upload pela interface web:** em Administração → Editar configuração básica → Configuração de funcionalidades, localize **Formatos de arquivo de upload permitidos** (*Allowed Upload Fileformats*) e acrescente estas quatro extensões à lista existente. Não remova os formatos anteriores nem desative a verificação de tipo/conteúdo.
+
+5. Coloque um descritor de cada formato na pasta ingest (ou teste pelo upload habilitado). Confira título, autor, capa, etiquetas e extensão preservada, mesmo com a conversão automática de EPUB ativada. Use a [lista de verificação](docs/compatibility.md).
 
 ```bash
 podman logs -f cwng
 ```
 
-O comando `check` é somente leitura (e é o padrão). `apply` e `revert` não reiniciam o serviço sem a opção explícita `--restart`. O patch usa Python já existente dentro do contêiner; não requer Python no host, sudo ou um novo contêiner.
+### Migração da v0.2.0
 
-### Atualizações e reversão
+O plugin pode ser atualizado instalando o novo ZIP com o mesmo usuário e diretório de configuração do Calibre. A instalação não remove um patch aplicado anteriormente ao CWNG.
 
-Após **recriar** o contêiner a partir de uma imagem atualizada, execute primeiro `check`. Se compatível, reaplique `apply --restart`. Pare se houver incompatibilidade; não amplie o patch cegamente. O plugin instalado em `/config` deve permanecer se esse volume persistir.
+Caso tenha usado o patch antigo, faça a migração para uma imagem oficial do CWNG v4.1.92 ou posterior, sem alterações locais nos scripts de ingestão. Revise e preserve toda a configuração e os volumes persistentes antes de recriar o contêiner, incluindo o volume de configuração com o plugin. A camada gravável anterior (e seus backups de scripts) não é preservada. Não reaplique o patch antigo. Em uma instalação que já utiliza uma imagem limpa com suporte nativo, basta configurar as extensões e atualizar o plugin. Não é necessário editar o banco de dados.
 
-```bash
-./cwng-patch.sh revert --container cwng --restart
-```
-
-A reversão restaura os backups exatos de antes do patch 0.2.0, inclusive o patch anterior de formato único se já existia. Backups ficam na camada do contêiner, não sobrevivem à sua remoção. O patch não remove os registros bibliográficos importados. Para remover o plugin use a interface do Calibre ou `calibre-customize -r "Impresso Metadata Reader"` com a configuração e usuário corretos.
+Versões anteriores do projeto permanecem documentadas no histórico; a v0.3.0 não fornece ferramentas para aplicar ou reverter patches.
 
 ## Desenvolvimento
 
-Requer Python 3.10+ e Bash para construir e testar, sem pacotes de terceiros.
+Requer Python 3.10+ para construir e testar, sem pacotes de terceiros.
 
 ```bash
 python3 -m unittest discover -s tests -v
-bash -n scripts/cwng-patch.sh
 python3 scripts/build-release.py
 ```
 
-Os artefatos são gerados em `dist/`. O plugin utiliza a API nativa de metadados do Calibre; testes locais simulam essa API e validam o patch contra fixtures sintéticas, não substituem [a validação no ambiente real](docs/compatibility.md).
+O único artefato da versão é `dist/ImpressoMetadataReader.zip`. Os testes locais simulam as assinaturas da API nativa do Calibre 7.x e 8.x/9.x; não substituem [a validação no ambiente real](docs/compatibility.md).
 
 ## Referências e licença
 

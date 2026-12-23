@@ -9,12 +9,11 @@ class ImpressoMetadataReader(MetadataReaderPlugin):
     name = "Impresso Metadata Reader"
     description = "Read metadata from EPUB-based physical book records"
     author = "calibre-impresso contributors"
-    version = (0, 2, 0)
+    version = (0, 3, 0)
     file_types = {"impresso", "physical", "print", "printed"}
     supported_platforms = ["linux", "osx", "windows"]
 
     def get_metadata(self, stream, type):
         from calibre.ebooks.metadata.epub import get_metadata
 
-        stream.seek(0)
-        return get_metadata(stream, ftype="epub")
+        return get_metadata(stream)

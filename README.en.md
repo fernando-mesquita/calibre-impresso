@@ -16,35 +16,25 @@ Build or download `ImpressoMetadataReader.zip` from an approved release, then us
 
 ## CWNG (Podman)
 
-CWNG's automatic ingest additionally needs the optional local patch until native extensibility is available. Enable `CWA_CALIBRE_USER_PLUGINS=true` on container creation, retaining existing settings and volumes. Install the ZIP with the same user that owns the Calibre configuration (see [Portuguese installation commands](README.md#cwng-podman)). Use the correct configured user: under rootless Podman keep-id, this is often the container default, not `abc`.
+CWNG **v4.1.92** introduced native support for ingesting custom file extensions without conversion ([upstream issue #3246](https://github.com/new-usemame/Calibre-Web-NextGen/issues/3246)). Starting with calibre-impresso v0.3.0, this project ships only the Calibre plugin, not an ingest patch. Older CWNG versions without that setting are not covered by the v0.3.0 automatic-ingest workflow.
 
-```bash
-chmod +x cwng-patch.sh
-./cwng-patch.sh check --container cwng
-./cwng-patch.sh apply --container cwng --restart
-```
+1. Enable `CWA_CALIBRE_USER_PLUGINS=true` on container creation, retaining existing settings and volumes. Install the ZIP as the user that writes to the Calibre configuration (see [Portuguese installation commands](README.md#cwng-podman)). Back up your configuration and library, and use a disposable test library.
+2. In NextGen settings, find **NextGen Auto-Ingest – Extra File Extensions** and append these values to the existing comma-separated list: `impresso, physical, print, printed`. Save. The configured extensions are imported as-is, not converted. The plugin is still needed to read the embedded metadata and cover.
+3. **Optional: web upload.** In Admin → Edit Basic Configuration → Feature Configuration, append the same extensions to **Allowed Upload Fileformats**, preserving existing formats. Never disable file type/content validation.
+4. Test all four formats and check metadata, cover, stored format and ordinary EPUB import using the [acceptance checklist](docs/compatibility.md).
 
-**Optional: web upload.** In Admin → Edit Basic Configuration → Feature Configuration, find **Allowed Upload Fileformats**. Append `,impresso,physical,print,printed` to the existing comma-separated list, preserving the other formats. Save and use the Upload Books button. Do not disable file content validation. Web upload uses the same ingest pipeline and still requires the plugin and patch. See [example books](example-books/).
+### Migrating from v0.2.0
 
-The check is read-only. The apply step backs up and validates both application scripts before modifying them. No database or volume ownership changes are performed. The patch only bypasses conversion for the supported custom formats. By default it does not restart the container.
-
-After recreating or upgrading the container, check compatibility first. Stop on incompatibility; upstream may have introduced a better solution. The plugin is persistent if the Calibre config volume is retained. Revert restores verified pre-0.2.0 patch backups:
-
-```bash
-./cwng-patch.sh revert --container cwng --restart
-```
-
-A previous one-extension experimental patch, if present, is restored by revert. Backups are in the container writable layer and do not survive container removal. Reverting does not remove imported records. To remove the plugin, use Calibre's plugin manager.
+Installing the new ZIP updates the plugin, not the CWNG scripts. If you previously applied a local ingest patch, migrate to a clean official CWNG v4.1.92 or later image. Review and preserve the entire container configuration and persistent volumes, including the Calibre plugin directory, before recreating it; the previous writable layer and script backups will not survive removal. Do not reapply the older patch. If your installation already runs a clean, supported CWNG image, update the plugin and set the extra extensions. No database edit is needed. Historical releases remain documented; v0.3.0 does not provide patch application or reversal tools.
 
 ## Source and tests
 
 ```bash
 python3 -m unittest discover -s tests -v
-bash -n scripts/cwng-patch.sh
 python3 scripts/build-release.py
 ```
 
-The two release artifacts are in `dist/`. Local tests use synthetic fixtures and a mock Calibre API. The initial one-format prototype worked on CWNG 4.1.81; PHYSICAL has now been imported successfully through web upload in release 0.2.0; remaining formats still require end-to-end verification. See [compatibility and acceptance tests](docs/compatibility.md).
+The single release asset is `dist/ImpressoMetadataReader.zip`. Local tests exercise mock Calibre 7.x and 8.x/9.x APIs with synthetic fixtures. They are not runtime integration tests. See [compatibility and acceptance tests](docs/compatibility.md).
 
 The plugin only reads metadata; it does not implement a reader, writer, or modifications to OPDS/download controls. Additional metadata edits may not be embedded back into the descriptor.
 
