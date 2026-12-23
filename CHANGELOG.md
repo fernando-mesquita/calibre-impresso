@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.3.0 — 2026-12-23 (release candidate)
+## 0.3.1 — Unreleased
+- Keep the metadata-reader implementation unchanged apart from the version number; prioritize current Calibre and CWNG releases without adding a legacy-specific compatibility layer.
+- Read Python source once as bytes when building the ZIP, avoiding locale-dependent decoding. Verify the final archive's root entry, CRC integrity and exact source bytes.
+- Test the native reader contract, exact stream delegation and error propagation for all four custom formats; add ZIP integrity, reproducibility in the same environment, UTF-8 source and malformed-source regression tests.
+- Add a read-only GitHub Actions workflow for tests and ZIP verification on standard hosted runners, without scheduled work, artifact uploads, automatic releases, or deployment.
+- Document database-authoritative metadata and the pending web-download embedding test. The plugin remains read-only, with no metadata writer.
+
+## 0.3.0 — 2026-12-23 (stable release; partial runtime validation)
 - Fix Calibre 7.x compatibility by calling the native EPUB metadata reader without the newer `ftype` keyword; rely on the native reader to rewind the stream.
 - Test both legacy and current reader signatures for all four formats and verify error propagation.
 - Retire the standalone CWNG ingest patch and its tests. CWNG v4.1.92 introduced the native Extra File Extensions setting ([upstream issue #3246](https://github.com/new-usemame/Calibre-Web-NextGen/issues/3246)).

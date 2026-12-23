@@ -29,14 +29,20 @@ Installing the new ZIP updates the plugin, not the CWNG scripts. If you previous
 
 ## Source and tests
 
+Python 3.10 or later is required to build and test, with no third-party Python packages. Maintenance focuses on current Calibre and CWNG releases, preserving incidental compatibility without legacy-specific workarounds.
+
 ```bash
 python3 -m unittest discover -s tests -v
 python3 scripts/build-release.py
 ```
 
-The single release asset is `dist/ImpressoMetadataReader.zip`. Local tests exercise mock Calibre 7.x and 8.x/9.x APIs with synthetic fixtures. They are not runtime integration tests. See [compatibility and acceptance tests](docs/compatibility.md).
+The single release asset is `dist/ImpressoMetadataReader.zip`. The build verifies the ZIP structure, integrity and exact source bytes. Local tests exercise the native reader contract, stream delegation, error propagation, UTF-8 source handling and reproducibility in the same environment. They are not runtime integration tests. See [compatibility and acceptance tests](docs/compatibility.md).
 
-The plugin only reads metadata; it does not implement a reader, writer, or modifications to OPDS/download controls. Additional metadata edits may not be embedded back into the descriptor.
+The GitHub Actions workflow runs tests and verifies the build on pushes and pull requests targeting main, or by manual dispatch. It does not publish releases, deploy code, upload artifacts, or use AI services.
+
+## Metadata and export
+
+The plugin is deliberately a metadata reader only. The Calibre library database is authoritative for edited metadata; the original descriptor is not rewritten by this plugin. It does not implement a reading interface, a metadata writer, or modifications to OPDS/download controls. Embedding edits into a web-downloaded copy depends on write support in Calibre/CWNG and has not been verified for the four custom extensions. Back up the library database and files, not just the descriptor.
 
 ## License
 

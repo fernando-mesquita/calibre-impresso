@@ -87,14 +87,20 @@ Versões anteriores do projeto permanecem documentadas no histórico; a v0.3.0 n
 
 ## Desenvolvimento
 
-Requer Python 3.10+ para construir e testar, sem pacotes de terceiros.
+Requer Python 3.10+ para construir e testar, sem pacotes de terceiros. A manutenção prioriza as versões atuais do Calibre e do CWNG, preservando compatibilidade incidental sem acrescentar soluções específicas para versões antigas.
 
 ```bash
 python3 -m unittest discover -s tests -v
 python3 scripts/build-release.py
 ```
 
-O único artefato da versão é `dist/ImpressoMetadataReader.zip`. Os testes locais simulam as assinaturas da API nativa do Calibre 7.x e 8.x/9.x; não substituem [a validação no ambiente real](docs/compatibility.md).
+O único artefato da versão é `dist/ImpressoMetadataReader.zip`. O build verifica integridade e conteúdo do ZIP. Os testes locais verificam o contrato com a API nativa do Calibre, a delegação do stream, a propagação de erros e o empacotamento, incluindo fontes UTF-8 e a reprodutibilidade no mesmo ambiente. Não substituem [a validação no ambiente real](docs/compatibility.md).
+
+O workflow GitHub Actions executa apenas os testes e a validação do build em pushes e pull requests para a branch main, ou por execução manual, sem publicação ou implantação automática, armazenamento de artefatos ou serviços de IA.
+
+## Metadados e exportação
+
+O plugin é deliberadamente somente de leitura: os metadados editados na biblioteca têm como fonte de verdade o banco de dados do Calibre. Não grava de volta no descritor original nem modifica a aplicação. A incorporação dos metadados editados à cópia baixada pela web depende do suporte de escrita do formato no Calibre/CWNG; esse comportamento não foi validado para as quatro extensões personalizadas. Preserve o banco e os arquivos da biblioteca no backup, não apenas o descritor.
 
 ## Referências e licença
 

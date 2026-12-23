@@ -9,7 +9,7 @@ class ImpressoMetadataReader(MetadataReaderPlugin):
     name = "Impresso Metadata Reader"
     description = "Read metadata from EPUB-based physical book records"
     author = "calibre-impresso contributors"
-    version = (0, 3, 0)
+    version = (0, 3, 1)
     file_types = {"impresso", "physical", "print", "printed"}
     supported_platforms = ["linux", "osx", "windows"]
 
