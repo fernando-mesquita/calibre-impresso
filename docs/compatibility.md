@@ -4,7 +4,7 @@
 
 Release 0.3.0 fixes the incompatibility with Calibre 7.x: the EPUB reader is called with only the stream. The source signatures in [7.6.0](https://github.com/kovidgoyal/calibre/blob/v7.6.0/src/calibre/ebooks/metadata/epub.py), [7.26.0](https://github.com/kovidgoyal/calibre/blob/v7.26.0/src/calibre/ebooks/metadata/epub.py), [8.0.0](https://github.com/kovidgoyal/calibre/blob/v8.0.0/src/calibre/ebooks/metadata/epub.py) and [9.21.0](https://github.com/kovidgoyal/calibre/blob/v9.21.0/src/calibre/ebooks/metadata/epub.py) confirm that the single-argument call is valid, enables cover extraction by default and rewinds the stream internally.
 
-In the v0.3.1 source, the reader implementation is unchanged apart from its version number. Unit tests exercise the current reader signature, require delegation with exactly the original stream and no extra arguments, and cover error propagation for all four extensions. This preserves the single-argument call without a legacy-specific implementation. Tests do not exercise a real Calibre runtime. Runtime acceptance of the packaged v0.3.1 remains pending; prioritize the current Calibre version rather than a matrix of older releases. The earlier standalone v0.3.0 runtime checks were not completed.
+In the v0.3.1 source, the reader implementation is unchanged apart from its version number. Unit tests exercise the current reader signature, require delegation with exactly the original stream and no extra arguments, and cover error propagation for all four extensions. This preserves the single-argument call without a legacy-specific implementation. Tests do not exercise a real Calibre runtime. The packaged v0.3.1 passed CWNG live acceptance (see below); standalone Calibre runtime acceptance remains untested. Prioritize the current Calibre version rather than a matrix of older releases. The earlier standalone v0.3.0 runtime checks were not completed.
 
 ## CWNG
 
@@ -12,7 +12,7 @@ The standalone local ingest patch was retired in release 0.3.0. CWNG v4.1.92 add
 
 Live test of v0.3.0 on CWNG v4.1.93 (2026-12-23): the project owner installed the plugin and imported a test descriptor with a neutral filename. The resulting entry showed the embedded title, author, illustrative cover, description and tag; the Files panel showed IMPRESSO, not EPUB. This verifies the primary format in that installation. PHYSICAL, PRINT, and PRINTED have not yet been re-tested end to end with v0.3.0.
 
-The v0.3.1 package requires a fresh acceptance test on current CWNG. The earlier results are historical validation, not a claim that the new package was installed or that all four formats were validated.
+Live test of v0.3.1 on CWNG (2026-12-23): four separate synthetic descriptors, one per supported extension, were ingested. The resulting library view showed all four embedded titles, authors and covers. The owner subsequently reported success on the remaining checks (original formats, tags/descriptions and export). No exported file bytes, original-file hashes or per-alias export results were independently inspected. This supports release acceptance without establishing universal metadata-write or export compatibility.
 
 Use the native Extra File Extensions setting and install the Calibre plugin. For browser uploads, configure Allowed Upload Fileformats separately. Older CWNG builds without native support are outside the v0.3.0 automatic-ingest workflow.
 
