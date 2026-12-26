@@ -38,7 +38,7 @@ python3 scripts/build-release.py
 
 The single release asset is `dist/ImpressoMetadataReader.zip`. The build verifies the ZIP structure, integrity and exact source bytes. Local tests exercise the native reader contract, stream delegation, error propagation, UTF-8 source handling and reproducibility in the same environment. They are not runtime integration tests. See [compatibility and acceptance tests](docs/compatibility.md).
 
-The GitHub Actions workflow runs tests and verifies the build on pushes and pull requests targeting main, or by manual dispatch. It does not publish releases, deploy code, upload artifacts, or use AI services.
+The continuous integration (CI) workflow runs tests and verifies the build on pushes and pull requests targeting main, or by manual dispatch. It does not publish releases, deploy code, upload artifacts, or use AI services. A [separate weekly upstream audit](docs/github.md#weekly-upstream-audit) flags changes to official Calibre or CWNG source files or incomplete checks, without executing upstream code or automatically updating or publishing the plugin. It does not replace integration tests.
 
 ## Metadata and export
 
