@@ -1,0 +1,74 @@
+name: Weekly upstream audit
+on:
+  schedule:
+    - cron: "47 8 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: weekly-upstream-audit
+  cancel-in-progress: false
+jobs:
+  upstream:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compare official stable releases against reviewed source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=0
+          report() { printf '%s\n' "$*" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          check_repo() {
+            local repo="$1" reviewed="$2" tag path expected actual
+            shift 2
+            if ! tag=$(gh api "repos/$repo/releases/latest" --jq 'select(.draft == false and .prerelease == false) | .tag_name') || [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              report "::error::$repo: stable release could not be verified"
+              failed=1
+              return 0
+            fi
+            report "## $repo: $tag (reviewed: $reviewed)"
+            if [[ "$tag" != "$reviewed" ]]; then
+              report "New or different stable release; release change alone is informational."
+            fi
+            while (( $# )); do
+              path="$1"; expected="$2"; shift 2
+              if ! actual=$(gh api --method GET "repos/$repo/contents/$path" -f ref="$tag" --jq 'select(.type == "file") | .sha') || [[ ! "$actual" =~ ^[0-9a-f]{40}$ ]]; then
+                report "::error::$repo $tag: could not verify $path"
+                failed=1
+              elif [[ "$actual" != "$expected" ]]; then
+                report "::warning::$repo $tag: $path changed ($expected -> $actual)"
+                failed=1
+              else
+                report "Unchanged: $path"
+              fi
+            done
+            return 0
+          }
+
+          # Source review only, 2026-12-26. No runtime compatibility claim.
+          # Update the tag and each affected blob only after reviewing the changes.
+          check_repo kovidgoyal/calibre v9.21.0 \
+            src/calibre/customize/__init__.py 594de5726a3a67699fbe98631c133fa5f7d1feec \
+            src/calibre/customize/ui.py bb76ca13249589681019c87a3e05c46f8c2f82e6 \
+            src/calibre/customize/builtins.py 82ac2df6601bb70524368693f79a37b601d5eabc \
+            src/calibre/ebooks/metadata/epub.py aa29978256a7a10435fdc748b3e2b1f534a18321 \
+            src/calibre/ebooks/metadata/meta.py 0f70969b3aa2bdb39251f65a42ca43fdea4c3a47
+          check_repo new-usemame/Calibre-Web-NextGen v4.1.97 \
+            cps/services/ingest_extra_formats.py 612b4b0d1637503af5df0f3b819123523145b9cf \
+            scripts/services/cwa-ingest-service.sh a8d8595db8d98c9f358309d19cc175dc177ae6ef \
+            scripts/ingest_processor.py 51ce011e1ddb7458e67734d6897c73aed9c39bf2 \
+            cps/services/calibre_user_plugins.py 48263f1f95fdd1473775bb41d94b4fdb742dcc9e \
+            cps/services/conversion_capabilities.py afcb2f20761b58c3117a338bc31e25288762578d \
+            cps/editbooks.py b344bc3b7e7a953486948ff22cb2abfc97179699 \
+            cps/uploader.py 5de0ab7fb342faf4564c52b72f0046d43bc9dd42 \
+            cps/api/upload.py 78266930f84bfe1ff037df0843cb0c424156b5be \
+            cps/tasks/upload.py e9329bf796bf3b93e83ba344e9119547fb05c278 \
+            cps/embed_helper.py 741f80af90be59adecb2dfb06dd3ac01dfb3d6e5
+          if (( failed )); then
+            report "Review required: relevant source changed or checks were incomplete."
+            exit 1
+          fi
+          report "All monitored source blobs match the reviewed references. This is not an integration test."
