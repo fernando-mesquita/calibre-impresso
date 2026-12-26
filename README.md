@@ -96,7 +96,7 @@ python3 scripts/build-release.py
 
 O único artefato da versão é `dist/ImpressoMetadataReader.zip`. O build verifica integridade e conteúdo do ZIP. Os testes locais verificam o contrato com a API nativa do Calibre, a delegação do stream, a propagação de erros e o empacotamento, incluindo fontes UTF-8 e a reprodutibilidade no mesmo ambiente. Não substituem [a validação no ambiente real](docs/compatibility.md).
 
-O workflow GitHub Actions executa apenas os testes e a validação do build em pushes e pull requests para a branch main, ou por execução manual, sem publicação ou implantação automática, armazenamento de artefatos ou serviços de IA.
+O workflow de integração contínua (CI) executa os testes e a validação do build em pushes e pull requests para a branch main, ou por execução manual, sem publicação ou implantação automática, armazenamento de artefatos ou serviços de IA. Uma [auditoria upstream semanal separada](docs/github.md#weekly-upstream-audit) sinaliza alterações no código oficial do Calibre e do CWNG ou falhas de consulta, sem executar código externo nem atualizar ou publicar o plugin automaticamente. Não substitui testes de integração.
 
 ## Metadados e exportação
 
